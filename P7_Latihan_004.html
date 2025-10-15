@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P7_Latihan_004 - CRUD Transaksi</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Tahoma', sans-serif;
+            padding: 20px;
+        }
+
+        .container {
+            margin-top: 30px;
+        }
+
+        .table-container, .form-container {
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            background-color: white;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .table thead th {
+            background-color: #343a40;
+            color: white;
+        }
+
+        .form-container {
+            margin-top: 20px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="table-container">
+            <h1>Daftar Transaksi - Latihan P7_004</h1>
+            <button id="addDataBtn" class="btn btn-primary mb-3">+ Tambah Transaksi</button>
+            <table id="transaction-table" class="table table-bordered table-hover">
+                <thead>
+                    <tr>
+                        <th>ID Transaksi</th>
+                        <th>Tanggal</th>
+                        <th>ID Produk</th>
+                        <th>Nama Produk</th>
+                        <th>Jumlah</th>
+                        <th>Total Harga</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td colspan="8" class="text-center">Data transaksi akan muncul di sini...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <div class="form-container" id="formContainer">
+        <h3 id="formTitle">Tambah Transaksi Baru</h3>
+        <form id="addTransactionForm">
+            <div class="mb-3">
+                <label for="idProduk" class="form-label">ID Produk</label>
+                <input type="number" class="form-control" id="idProduk" required>
+            </div>
+            <div class="mb-3">
+                <label for="namaProduk" class="form-label">Nama Produk</label>
+                <input type="text" class="form-control" id="namaProduk" required>
+            </div>
+            <div class="mb-3">
+                <label for="jumlah" class="form-label">Jumlah</label>
+                <input type="number" class="form-control" id="jumlah" required>
+            </div>
+            <div class="mb-3">
+                <label for="totalHarga" class="form-label">Total Harga</label>
+                <input type="number" class="form-control" id="totalHarga" required>
+            </div>
+            <div class="mb-3">
+                <label for="statusTransaksi" class="form-label">Status</label>
+                <select class="form-control" id="statusTransaksi" required>
+                    <option value="Selesai">Selesai</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-success" id="submitBtn">Submit</button>
+            <button type="button" id="cancelBtn" class="btn btn-secondary">Cancel</button>
+        </form>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        const url = 'https://api.roniprsty.com/transaksi/read.php';
+        const createUrl = 'https://api.roniprsty.com/transaksi/create.php';
+        const updateUrl = 'https://api.roniprsty.com/transaksi/update.php';
+        // const detailUrlBase = 'https://api.roniprsty.com/transaksi/detail.php?id=';
+
+        // Fungsi ambil semua data transaksi
+        async function getTransactions() {
+            try {
+                let response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                let transactions = await response.json();
+
+                let tableBody = document.querySelector('#transaction-table tbody');
+                tableBody.innerHTML = '';
+
+                transactions.forEach(trx => {
+                    let row = `
+                        <tr>
+                            <td>${trx.id_transaksi}</td>
+                            <td>${trx.tanggal_transaksi}</td>
+                            <td>${trx.id_produk}</td>
+                            <td>${trx.jumlah}</td>
+                            <td>${trx.total_harga}</td>
+                            <td>${trx.status_transaksi}</td>
+                            <td>
+                                <button class="btn btn-warning btn-sm" onclick="editTransaction(${trx.id_transaksi})">Edit</button>
+                            </td>
+                        </tr>`;
+                    tableBody.innerHTML += row;
+                });
+            } catch (error) {
+                console.error("Gagal mengambil data transaksi:", error);
+                document.querySelector('#transaction-table tbody').innerHTML =
+                    '<tr><td colspan="8" class="text-center">Tidak dapat mengambil data transaksi.</td></tr>';
+            }
+        }
+        getTransactions();
+
+        // Tombol Tambah Transaksi
+        document.getElementById('addDataBtn').addEventListener('click', function() {
+            document.getElementById('formTitle').textContent = 'Tambah Transaksi Baru';
+            document.getElementById('submitBtn').textContent = 'Submit';
+            document.getElementById('addTransactionForm').reset();
+            delete document.getElementById('addTransactionForm').dataset.id;
+            document.getElementById('formContainer').style.display = 'block';
+        });
+
+        // Tombol Cancel
+        document.getElementById('cancelBtn').addEventListener('click', function() {
+            document.getElementById('formContainer').style.display = 'none';
+        });
+
+        document.getElementById('addTransactionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const id = this.dataset.id;
+            const idProduk = document.getElementById('idProduk').value;
+            const namaProduk = document.getElementById('namaProduk').value;
+            const jumlah = document.getElementById('jumlah').value;
+            const totalHarga = document.getElementById('totalHarga').value;
+            const statusTransaksi = document.getElementById('statusTransaksi').value;
+
+            const data = {
+                id_produk: idProduk,
+                nama_produk: namaProduk,
+                jumlah: jumlah,
+                total_harga: totalHarga,
+                status_transaksi: statusTransaksi
+            };
+
+            try {
+                let response;
+                if (id) {
+                    // Update
+                    data.id_transaksi = id;
+                    response = await fetch(updateUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    alert('Transaksi berhasil diperbarui!');
+                } else {
+                    // Create
+                    response = await fetch(createUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(data)
+                    });
+                    alert('Transaksi berhasil ditambahkan!');
+                }
+
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                getTransactions();
+                document.getElementById('formContainer').style.display = 'none';
+            } catch (error) {
+                console.error("Gagal menambahkan/memperbarui transaksi:", error);
+                alert('Terjadi kesalahan, silakan coba lagi.');
+            }
+        });
+
+        // Edit Transaksi
+        async function editTransaction(id) {
+            try {
+                let response = await fetch(detailUrlBase + id);
+                if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                let trx = await response.json();
+
+                document.getElementById('idProduk').value = trx.id_produk;
+                document.getElementById('namaProduk').value = trx.nama_produk;
+                document.getElementById('jumlah').value = trx.jumlah;
+                document.getElementById('totalHarga').value = trx.total_harga;
+                document.getElementById('statusTransaksi').value = trx.status_transaksi;
+
+                document.getElementById('formTitle').textContent = 'Update Transaksi';
+                document.getElementById('submitBtn').textContent = 'Update';
+                document.getElementById('addTransactionForm').dataset.id = trx.id_transaksi;
+                document.getElementById('formContainer').style.display = 'block';
+            } catch (error) {
+                console.error('Gagal mengambil data transaksi:', error);
+                alert('Gagal mengambil data transaksi.');
+            }
+        }
+    </script>
+</body>
+</html>
